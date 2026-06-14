@@ -1,0 +1,6 @@
+@BRB.Api_HostAddress = http://localhost:5271
+
+GET {{BRB.Api_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###

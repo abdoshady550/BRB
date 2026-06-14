@@ -1,0 +1,49 @@
+## .NET
+bin/
+obj/
+*.user
+*.suo
+*.userprefs
+*.cache
+*.dbmdl
+*.rsuser
+*.log
+[Dd]ebug/
+[Rr]elease/
+*.dll
+*.exe
+*.pdb
+*.nupkg
+**/*.trx
+
+## Visual Studio
+.vs/
+*.sln.docstates
+
+## JetBrains Rider
+.idea/
+*.sln.iml
+
+## VS Code
+.vscode/
+
+## OS
+.DS_Store
+Thumbs.db
+
+## Docker
+docker-compose.override.yml
+
+## Secrets
+appsettings.*.local.json
+user-secrets/
+*.secret.*
+
+## NuGet
+packages/
+*.nuget.props
+*.nuget.targets
+
+## Coverage
+coverage/
+*.coverage
