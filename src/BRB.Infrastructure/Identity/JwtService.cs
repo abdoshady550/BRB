@@ -22,7 +22,7 @@ public sealed class JwtOptions
     public int RefreshTokenExpirationDays { get; set; } = 7;
 }
 
-public sealed class JwtService : IJwtService
+public class JwtService : IJwtService
 {
     private readonly JwtOptions _options;
     private readonly UserManager<ApplicationUser> _userManager;
@@ -79,7 +79,7 @@ public sealed class JwtService : IJwtService
         return await GenerateAuthTokenAsync(userId, user.FullName, user.PhoneNumber ?? string.Empty, roles);
     }
 
-    public Task<string> GenerateOtpCodeAsync(string phoneNumber)
+    public virtual Task<string> GenerateOtpCodeAsync(string phoneNumber)
     {
         var code = RandomNumberGenerator.GetInt32(100000, 999999).ToString();
         _otpStore[phoneNumber] = new OtpEntry(code, DateTime.UtcNow.AddMinutes(5));
@@ -87,7 +87,7 @@ public sealed class JwtService : IJwtService
         return Task.FromResult(code);
     }
 
-    public Task<bool> ValidateOtpCodeAsync(string phoneNumber, string code)
+    public virtual Task<bool> ValidateOtpCodeAsync(string phoneNumber, string code)
     {
         if (_otpStore.TryGetValue(phoneNumber, out var entry) && !entry.IsExpired && entry.Code == code)
         {

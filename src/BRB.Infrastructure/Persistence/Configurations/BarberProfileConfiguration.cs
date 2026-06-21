@@ -29,8 +29,8 @@ public sealed class BarberProfileConfiguration : IEntityTypeConfiguration<Barber
 
         builder.OwnsOne(b => b.Location, location =>
         {
-            location.Property(l => l.Latitude).HasColumnName("Latitude").HasPrecision(10, 7);
-            location.Property(l => l.Longitude).HasColumnName("Longitude").HasPrecision(10, 7);
+            location.Property(l => l.Latitude).HasColumnName("Latitude").HasColumnType("float");
+            location.Property(l => l.Longitude).HasColumnName("Longitude").HasColumnType("float");
         });
 
         builder.HasMany(b => b.Services)

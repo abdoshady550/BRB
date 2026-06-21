@@ -32,7 +32,16 @@ public sealed class BarbersController : BaseController
             .Where(b => b.VerificationStatus == Domain.Common.Enums.VerificationStatus.Approved)
             .Skip((page - 1) * pageSize)
             .Take(pageSize)
-            .ProjectToType<BarberSearchItemResponse>()
+            .Select(b => new BarberSearchItemResponse(
+                b.Id,
+                b.ShopName,
+                b.Location != null ? b.Location.Latitude : 0,
+                b.Location != null ? b.Location.Longitude : 0,
+                0,
+                b.RatingAverage,
+                b.RatingCount,
+                b.Services.Any() ? b.Services.Min(s => s.Price) : 0m,
+                true))
             .ToListAsync(ct);
 
         return Ok(barbers);
@@ -43,13 +52,14 @@ public sealed class BarbersController : BaseController
     public async Task<IActionResult> GetProfile(Guid id, CancellationToken ct)
     {
         var barber = await _context.BarberProfiles
-            .ProjectToType<BarberProfileResponse>()
+            .Include(b => b.Services.Where(s => s.IsActive))
             .FirstOrDefaultAsync(b => b.Id == id, ct);
 
         if (barber is null)
             return Fail("Barber not found.", statusCode: 404);
 
-        return Ok(barber);
+        var response = barber.Adapt<BarberProfileResponse>();
+        return Ok(response);
     }
 
     [HttpPost("profile")]

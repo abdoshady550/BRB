@@ -1,6 +1,5 @@
 using BRB.Application.Common.Interfaces;
 using BRB.Contracts.Responses;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 
 namespace BRB.Application.Features.Bookings.GetBooking;
@@ -17,8 +16,22 @@ public sealed class GetBookingHandler : IQueryHandler<GetBookingQuery, BookingRe
     public async Task<BookingResponse?> Handle(GetBookingQuery query, CancellationToken ct)
     {
         var booking = await _context.Bookings
-            .ProjectToType<BookingResponse>()
-            .FirstOrDefaultAsync(b => b.Id == query.BookingId, ct);
+            .Where(b => b.Id == query.BookingId)
+            .Select(b => new BookingResponse(
+                b.Id,
+                b.CustomerId,
+                b.BarberId,
+                b.BarberProfile != null ? b.BarberProfile.ShopName : string.Empty,
+                b.ServiceId,
+                b.Service != null ? b.Service.Name : string.Empty,
+                b.Type.ToString(),
+                b.ScheduledAt,
+                b.Status.ToString(),
+                b.Price,
+                b.CommissionAmount,
+                b.CancellationReason,
+                b.CreatedAtUtc))
+            .FirstOrDefaultAsync(ct);
 
         return booking;
     }

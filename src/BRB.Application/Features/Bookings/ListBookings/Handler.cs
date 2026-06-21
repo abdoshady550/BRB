@@ -1,7 +1,6 @@
 using BRB.Application.Common.Interfaces;
 using BRB.Contracts.Responses;
 using BRB.Domain.Common.Enums;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 
 namespace BRB.Application.Features.Bookings.ListBookings;
@@ -31,7 +30,20 @@ public sealed class ListBookingsHandler : IQueryHandler<ListBookingsQuery, Paged
             .OrderByDescending(b => b.ScheduledAt)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .ProjectToType<BookingResponse>()
+            .Select(b => new BookingResponse(
+                b.Id,
+                b.CustomerId,
+                b.BarberId,
+                b.BarberProfile != null ? b.BarberProfile.ShopName : string.Empty,
+                b.ServiceId,
+                b.Service != null ? b.Service.Name : string.Empty,
+                b.Type.ToString(),
+                b.ScheduledAt,
+                b.Status.ToString(),
+                b.Price,
+                b.CommissionAmount,
+                b.CancellationReason,
+                b.CreatedAtUtc))
             .ToListAsync(ct);
 
         return new PagedResponse<BookingResponse>(

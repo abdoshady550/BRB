@@ -1,6 +1,5 @@
 using BRB.Application.Common.Interfaces;
 using BRB.Contracts.Responses;
-using Mapster;
 using Microsoft.EntityFrameworkCore;
 
 namespace BRB.Application.Features.Wallet.GetTransactions;
@@ -27,7 +26,13 @@ public sealed class GetWalletTransactionsHandler : IQueryHandler<GetWalletTransa
             .OrderByDescending(t => t.CreatedAtUtc)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .ProjectToType<WalletTransactionResponse>()
+            .Select(t => new WalletTransactionResponse(
+                t.Id,
+                t.Type.ToString(),
+                t.Amount,
+                t.BalanceAfter,
+                t.ReferenceId,
+                t.CreatedAtUtc))
             .ToListAsync(ct);
 
         return transactions;

@@ -1,7 +1,6 @@
 using BRB.Infrastructure.Persistence;
 using BRB.Contracts.Requests;
 using BRB.Contracts.Responses;
-using Mapster;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,7 +22,11 @@ public sealed class ServicesController : BaseController
     public async Task<IActionResult> CreateService([FromBody] CreateServiceRequest request, CancellationToken ct)
     {
         var barber = await _context.BarberProfiles
-            .FirstOrDefaultAsync(b => b.UserId == GetUserId(), ct);
+            .FirstOrDefaultAsync(b => b.UserId == _context.Users
+                .Where(u => _context.Set<BRB.Infrastructure.Identity.ApplicationUser>()
+                    .Any(iu => iu.Id == GetUserId() && iu.DomainUserId == u.Id))
+                .Select(u => u.Id)
+                .FirstOrDefault(), ct);
 
         if (barber is null)
             return Fail("Barber profile not found.");
@@ -43,7 +46,13 @@ public sealed class ServicesController : BaseController
     {
         var services = await _context.Services
             .Where(s => s.BarberProfileId == barberId && s.IsActive)
-            .ProjectToType<ServiceResponse>()
+            .Select(s => new ServiceResponse(
+                s.Id,
+                s.Name,
+                s.Type.ToString(),
+                s.Price,
+                s.DurationMinutes,
+                s.IsActive))
             .ToListAsync(ct);
 
         return Ok(services);

@@ -247,6 +247,8 @@ namespace BRB.Infrastructure.Migrations
 
                     b.HasIndex("CustomerId");
 
+                    b.HasIndex("ServiceId");
+
                     b.HasIndex("Status");
 
                     b.HasIndex("BarberId", "ScheduledAt");
@@ -646,8 +648,7 @@ namespace BRB.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Error")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("MessageId")
                         .IsRequired()
@@ -684,8 +685,7 @@ namespace BRB.Infrastructure.Migrations
                         .HasColumnType("nvarchar(max)");
 
                     b.Property<string>("Error")
-                        .HasMaxLength(2000)
-                        .HasColumnType("nvarchar(2000)");
+                        .HasColumnType("nvarchar(max)");
 
                     b.Property<DateTime>("OccurredAtUtc")
                         .HasColumnType("datetime2");
@@ -829,13 +829,11 @@ namespace BRB.Infrastructure.Migrations
                                 .HasColumnType("uniqueidentifier");
 
                             b1.Property<double>("Latitude")
-                                .HasPrecision(10, 7)
-                                .HasColumnType("float(10)")
+                                .HasColumnType("float")
                                 .HasColumnName("Latitude");
 
                             b1.Property<double>("Longitude")
-                                .HasPrecision(10, 7)
-                                .HasColumnType("float(10)")
+                                .HasColumnType("float")
                                 .HasColumnName("Longitude");
 
                             b1.HasKey("BarberProfileId");
@@ -869,6 +867,18 @@ namespace BRB.Infrastructure.Migrations
 
             modelBuilder.Entity("BRB.Domain.Aggregates.Booking.Booking", b =>
                 {
+                    b.HasOne("BRB.Domain.Aggregates.Barber.BarberProfile", "BarberProfile")
+                        .WithMany()
+                        .HasForeignKey("BarberId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("BRB.Domain.Aggregates.Barber.Service", "Service")
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
                     b.OwnsOne("BRB.Domain.Common.ValueObjects.Address", "HomeServiceAddress", b1 =>
                         {
                             b1.Property<Guid>("BookingId")
@@ -919,7 +929,11 @@ namespace BRB.Infrastructure.Migrations
                                 .HasForeignKey("BookingId");
                         });
 
+                    b.Navigation("BarberProfile");
+
                     b.Navigation("HomeServiceAddress");
+
+                    b.Navigation("Service");
                 });
 
             modelBuilder.Entity("BRB.Domain.Aggregates.User.User", b =>

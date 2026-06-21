@@ -88,6 +88,7 @@ public static class DependencyInjection
         services.AddScoped<IStorageService>(_ =>
             new LocalStorageService(Path.Combine(Directory.GetCurrentDirectory(), "uploads")));
 
+        services.AddScoped<DataSeeder>();
         services.AddHostedService<OutboxProcessor>();
 
         return services;

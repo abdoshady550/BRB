@@ -1,3 +1,4 @@
+using BRB.Domain.Aggregates.Barber;
 using BRB.Domain.Common.Enums;
 using BRB.Domain.Common.ValueObjects;
 using BRB.Domain.Events;
@@ -10,6 +11,8 @@ public sealed class Booking : AggregateRoot
     public Guid CustomerId { get; private set; }
     public Guid BarberId { get; private set; }
     public Guid ServiceId { get; private set; }
+    public Barber.BarberProfile? BarberProfile { get; private set; }
+    public Barber.Service? Service { get; private set; }
     public BookingType Type { get; private set; }
     public DateTime ScheduledAt { get; private set; }
     public BookingStatus Status { get; private set; }

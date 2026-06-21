@@ -2,6 +2,7 @@ using BRB.Api.Middleware;
 using BRB.Application;
 using BRB.Infrastructure;
 using BRB.Infrastructure.Persistence;
+using JasperFx.CodeGeneration.Model;
 using Microsoft.EntityFrameworkCore;
 using Scalar.AspNetCore;
 using Serilog;
@@ -18,19 +19,6 @@ builder.Host.UseSerilog((context, config) =>
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);
 
-builder.Services.AddSingleton(sp =>
-{
-    var config = sp.GetRequiredService<IConfiguration>();
-    return new RabbitMQ.Client.ConnectionFactory
-    {
-        HostName = config.GetValue<string>("RabbitMQ:HostName") ?? "localhost",
-        Port = config.GetValue<int>("RabbitMQ:Port") > 0 ? config.GetValue<int>("RabbitMQ:Port") : 5672,
-        VirtualHost = config.GetValue<string>("RabbitMQ:VirtualHost") ?? "/",
-        UserName = config.GetValue<string>("RabbitMQ:UserName") ?? "guest",
-        Password = config.GetValue<string>("RabbitMQ:Password") ?? "guest",
-    };
-});
-
 builder.Services.AddControllers();
 
 builder.Services.AddOpenApi("v1", options =>
@@ -42,7 +30,7 @@ builder.Services.AddOpenApi("v1", options =>
         document.Info.Description = "Production-grade barber booking SaaS platform backend.";
         document.Servers =
         [
-            new() { Url = "https://localhost:5001", Description = "Local Development" },
+            new() { Url = "https://localhost:7167", Description = "Local Development" },
         ];
         return Task.CompletedTask;
     });
@@ -62,7 +50,17 @@ builder.Host.UseWolverine(opts =>
 {
     opts.Discovery.IncludeAssembly(typeof(BRB.Application.DependencyInjection).Assembly);
 
-    opts.UseRabbitMq().AutoProvision();
+    opts.ServiceLocationPolicy = ServiceLocationPolicy.AllowedButWarn;
+
+    var rabbitConfig = builder.Configuration.GetSection("RabbitMQ");
+    opts.UseRabbitMq(rabbit =>
+    {
+        rabbit.HostName = rabbitConfig["HostName"] ?? "localhost";
+        if (int.TryParse(rabbitConfig["Port"], out var port)) rabbit.Port = port;
+        rabbit.VirtualHost = rabbitConfig["VirtualHost"] ?? "/";
+        rabbit.UserName = rabbitConfig["UserName"] ?? "guest";
+        rabbit.Password = rabbitConfig["Password"] ?? "guest";
+    }).AutoProvision();
 
     opts.PublishAllMessages().ToRabbitTopics("brb.events", exchange =>
     {
@@ -88,6 +86,7 @@ app.UseMiddleware<RequestLoggingMiddleware>();
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 app.UseSerilogRequestLogging();
+app.UseHttpsRedirection();
 
 app.UseCors("AllowAll");
 
@@ -96,15 +95,12 @@ app.UseAuthorization();
 
 app.MapControllers();
 
-if (app.Environment.IsDevelopment())
-{
     app.MapOpenApi();
     app.MapScalarApiReference(options =>
     {
         options.WithTitle("Barber Booking API")
                 .WithTheme(ScalarTheme.Mars);
     });
-}
 
 app.MapHealthChecks("/health");
 
@@ -112,6 +108,11 @@ using (var scope = app.Services.CreateScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
     await db.Database.MigrateAsync();
+
+    var seeder = scope.ServiceProvider.GetRequiredService<DataSeeder>();
+    await seeder.SeedAsync();
 }
 
 app.Run();
+
+public partial class Program { }

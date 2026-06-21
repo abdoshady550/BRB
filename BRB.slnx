@@ -6,6 +6,7 @@
     <Project Path="src/BRB.Contracts/BRB.Contracts.csproj" />
     <Project Path="src/BRB.Domain/BRB.Domain.csproj" />
     <Project Path="src/BRB.Infrastructure/BRB.Infrastructure.csproj" />
+    <Project Path="src/BRB.IntegrationTests/BRB.IntegrationTests.csproj" />
     <Project Path="src/BRB.SharedKernel/BRB.SharedKernel.csproj" />
   </Folder>
   <Folder Name="/Solution Items/">

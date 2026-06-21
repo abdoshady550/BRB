@@ -40,4 +40,21 @@ public sealed class PublishDomainEventsInterceptor : SaveChangesInterceptor
 
         return await base.SavingChangesAsync(eventData, result, cancellationToken);
     }
+
+    public override async ValueTask<int> SavedChangesAsync(
+        SaveChangesCompletedEventData eventData,
+        int result,
+        CancellationToken cancellationToken = default)
+    {
+        var context = eventData.Context;
+        if (context is not null)
+        {
+            foreach (var entry in context.ChangeTracker.Entries<AggregateRoot>())
+            {
+                entry.Entity.ClearDomainEvents();
+            }
+        }
+
+        return await base.SavedChangesAsync(eventData, result, cancellationToken);
+    }
 }

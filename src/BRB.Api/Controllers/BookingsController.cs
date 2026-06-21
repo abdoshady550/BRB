@@ -7,8 +7,10 @@ using BRB.Application.Features.Bookings.GetBooking;
 using BRB.Application.Features.Bookings.ListBookings;
 using BRB.Contracts.Requests;
 using BRB.Contracts.Responses;
+using BRB.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 using Wolverine;
 
 namespace BRB.Api.Controllers;
@@ -17,10 +19,24 @@ namespace BRB.Api.Controllers;
 public sealed class BookingsController : BaseController
 {
     private readonly IMessageBus _bus;
+    private readonly AppDbContext _context;
 
-    public BookingsController(IMessageBus bus)
+    public BookingsController(IMessageBus bus, AppDbContext context)
     {
         _bus = bus;
+        _context = context;
+    }
+
+    private async Task<Guid?> GetBarberProfileIdAsync(CancellationToken ct)
+    {
+        return await _context.BarberProfiles
+            .Where(b => b.UserId == _context.Users
+                .Where(u => _context.Set<BRB.Infrastructure.Identity.ApplicationUser>()
+                    .Any(iu => iu.Id == GetUserId() && iu.DomainUserId == u.Id))
+                .Select(u => u.Id)
+                .FirstOrDefault())
+            .Select(b => (Guid?)b.Id)
+            .FirstOrDefaultAsync(ct);
     }
 
     [HttpPost]
@@ -88,7 +104,11 @@ public sealed class BookingsController : BaseController
     [Authorize(Policy = "BarberOnly")]
     public async Task<IActionResult> ConfirmBooking(Guid id, CancellationToken ct)
     {
-        var command = new ConfirmBookingCommand(id, GetUserId(), true);
+        var barberId = await GetBarberProfileIdAsync(ct);
+        if (barberId is null)
+            return Fail("Barber profile not found.", statusCode: 404);
+
+        var command = new ConfirmBookingCommand(id, barberId.Value, true);
         var result = await _bus.InvokeAsync<BookingActionResult>(command, ct);
 
         if (!result.IsSuccess)
@@ -101,7 +121,11 @@ public sealed class BookingsController : BaseController
     [Authorize(Policy = "BarberOnly")]
     public async Task<IActionResult> RejectBooking(Guid id, [FromBody] RejectBookingRequest? request, CancellationToken ct)
     {
-        var command = new ConfirmBookingCommand(id, GetUserId(), false);
+        var barberId = await GetBarberProfileIdAsync(ct);
+        if (barberId is null)
+            return Fail("Barber profile not found.", statusCode: 404);
+
+        var command = new ConfirmBookingCommand(id, barberId.Value, false);
         var result = await _bus.InvokeAsync<BookingActionResult>(command, ct);
 
         if (!result.IsSuccess)
@@ -114,7 +138,11 @@ public sealed class BookingsController : BaseController
     [Authorize(Policy = "BarberOnly")]
     public async Task<IActionResult> CompleteBooking(Guid id, CancellationToken ct)
     {
-        var command = new CompleteBookingCommand(id, GetUserId());
+        var barberId = await GetBarberProfileIdAsync(ct);
+        if (barberId is null)
+            return Fail("Barber profile not found.", statusCode: 404);
+
+        var command = new CompleteBookingCommand(id, barberId.Value);
         var result = await _bus.InvokeAsync<BookingActionResult>(command, ct);
 
         if (!result.IsSuccess)

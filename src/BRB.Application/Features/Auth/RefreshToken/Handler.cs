@@ -23,7 +23,7 @@ public sealed class RefreshTokenHandler : ICommandHandler<RefreshTokenCommand, R
                 authResponse.ExpiresAt,
                 null);
         }
-        catch (UnauthorizedAccessException ex)
+        catch (Exception ex)
         {
             return new RefreshTokenResult(false, null, null, null, ex.Message);
         }

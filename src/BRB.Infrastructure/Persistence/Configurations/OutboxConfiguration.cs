@@ -20,7 +20,7 @@ public sealed class OutboxMessageConfiguration : IEntityTypeConfiguration<Outbox
             .IsRequired();
 
         builder.Property(m => m.Error)
-            .HasMaxLength(2000);
+            .HasColumnType("nvarchar(max)");
 
         builder.HasIndex(m => new { m.ProcessedAtUtc, m.RetryCount })
             .HasFilter("[ProcessedAtUtc] IS NULL");
@@ -47,7 +47,7 @@ public sealed class InboxMessageConfiguration : IEntityTypeConfiguration<InboxMe
             .IsRequired();
 
         builder.Property(m => m.Error)
-            .HasMaxLength(2000);
+            .HasColumnType("nvarchar(max)");
 
         builder.HasIndex(m => new { m.MessageId, m.Type }).IsUnique();
     }

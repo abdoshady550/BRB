@@ -45,6 +45,16 @@ public sealed class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.HasIndex(b => b.Status);
         builder.HasIndex(b => new { b.BarberId, b.ScheduledAt });
 
+        builder.HasOne(b => b.BarberProfile)
+            .WithMany()
+            .HasForeignKey(b => b.BarberId)
+            .OnDelete(DeleteBehavior.NoAction);
+
+        builder.HasOne(b => b.Service)
+            .WithMany()
+            .HasForeignKey(b => b.ServiceId)
+            .OnDelete(DeleteBehavior.NoAction);
+
         builder.Property(b => b.CreatedAtUtc)
             .HasColumnName("CreatedAt");
         builder.Property(b => b.UpdatedAtUtc)

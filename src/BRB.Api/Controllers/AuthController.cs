@@ -26,9 +26,13 @@ public sealed class AuthController : BaseController
         var result = await _bus.InvokeAsync<AuthResult>(command, ct);
 
         if (!result.IsSuccess)
-            return Fail(result.Error!);
+            return Fail(result.Error!, statusCode: result.Error switch
+            {
+                string e when e.Contains("already registered") => 409,
+                _ => 400,
+            });
 
-        return Ok(new { message = "Registration successful. Please verify your phone with OTP.", userId = result.UserId });
+        return Created(new { message = "Registration successful. Please verify your phone with OTP.", userId = result.UserId });
     }
 
     [HttpPost("login")]
@@ -38,7 +42,12 @@ public sealed class AuthController : BaseController
         var result = await _bus.InvokeAsync<LoginResult>(command, ct);
 
         if (!result.IsSuccess)
-            return Fail(result.Error!);
+            return Fail(result.Error!, statusCode: result.Error switch
+            {
+                string e when e.Contains("not registered") => 404,
+                string e when e.Contains("deactivated") => 403,
+                _ => 400,
+            });
 
         return Ok(new { message = result.OtpMessage, expiresAt = result.ExpiresAt });
     }
@@ -50,7 +59,7 @@ public sealed class AuthController : BaseController
         var result = await _bus.InvokeAsync<VerifyOtpResult>(command, ct);
 
         if (!result.IsSuccess)
-            return Fail(result.Error!);
+            return Fail(result.Error!, statusCode: 401);
 
         return Ok(new
         {

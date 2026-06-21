@@ -29,6 +29,9 @@ public sealed class TopUpWalletHandler : ICommandHandler<TopUpWalletCommand, Top
         if (wallet is null)
             return new TopUpResult(false, null, null, "Wallet not found.");
 
+        if (command.Amount <= 0)
+            return new TopUpResult(false, null, null, "Amount must be positive.");
+
         var payment = new Payment(
             Guid.Empty,
             command.Amount,

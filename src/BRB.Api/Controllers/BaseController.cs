@@ -21,7 +21,12 @@ public abstract class BaseController : ControllerBase
         statusCode switch
         {
             401 => Unauthorized(ApiResponse<object?>.Fail(error, code)),
+            403 => StatusCode(403, ApiResponse<object?>.Fail(error, code)),
             404 => NotFound(ApiResponse<object?>.Fail(error, code)),
+            409 => Conflict(ApiResponse<object?>.Fail(error, code)),
             _ => BadRequest(ApiResponse<object?>.Fail(error, code)),
         };
+
+    protected IActionResult Created<T>(T data) =>
+        StatusCode(201, ApiResponse<T>.Ok(data));
 }
